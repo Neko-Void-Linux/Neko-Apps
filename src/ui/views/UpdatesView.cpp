@@ -375,9 +375,6 @@ void UpdatesView::setUpdates(GtkWidget *viewWidget, const PackageList &pkgs) {
             // Top row: App Name + Origin Pill
             GtkWidget *nameRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
             std::string dispName = p.name.empty() ? p.id : p.name;
-            if (!dispName.empty() && dispName[0] >= 'a' && dispName[0] <= 'z') {
-                dispName[0] = toupper(dispName[0]);
-            }
             GtkWidget *lblName = gtk_label_new(dispName.c_str());
             gtk_widget_set_halign(lblName, GTK_ALIGN_START);
             gtk_style_context_add_class(gtk_widget_get_style_context(lblName), "neko-card-title");

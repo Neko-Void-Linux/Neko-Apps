@@ -1,15 +1,51 @@
 #include "NekoAppCard.h"
 #include "Transaction.h"
+#include <memory>
 #include <unordered_map>
 
 struct CardCallbacks {
     Package pkg;
     std::function<void(const Package&)> onClicked;
-    std::function<void(const Package&)> onAction;
+    std::function<void(const Package&, std::function<void()>)> onAction;
     GtkWidget *btnAction = nullptr;
     GtkWidget *lblAction = nullptr;
     GtkWidget *spinner = nullptr;
 };
+
+namespace {
+// Holds referenced widgets for the optimistic loading state. The caller can
+// invoke reset() if the operation is cancelled; the destructor releases the
+// references once the pending action is resolved.
+struct ActionResetState {
+    GtkWidget *btnAction = nullptr;
+    GtkWidget *spinner = nullptr;
+    GtkWidget *lblAction = nullptr;
+    Package pkg;
+
+    ~ActionResetState() {
+        if (btnAction) g_object_unref(btnAction);
+        if (spinner) g_object_unref(spinner);
+        if (lblAction) g_object_unref(lblAction);
+    }
+
+    void reset() {
+        if (btnAction) {
+            gtk_widget_set_sensitive(btnAction, TRUE);
+        }
+        if (spinner) {
+            gtk_spinner_stop(GTK_SPINNER(spinner));
+            gtk_widget_hide(spinner);
+            gtk_widget_set_no_show_all(spinner, TRUE);
+        }
+        if (lblAction) {
+            const char *actionText = pkg.isInstalled()
+                ? "Desinstalar"
+                : (pkg.source == PkgSource::Source ? "Compilar" : "Instalar");
+            gtk_label_set_text(GTK_LABEL(lblAction), actionText);
+        }
+    }
+};
+}
 
 static void onCardButtonRelease(GtkWidget*, GdkEventButton *event, gpointer user_data) {
     if (event->type == GDK_BUTTON_RELEASE && event->button == 1) {
@@ -48,7 +84,13 @@ static void onActionButtonClicked(GtkButton *btn, gpointer user_data) {
     }
 
     if (cb->onAction) {
-        cb->onAction(cb->pkg);
+        auto resetState = std::make_shared<ActionResetState>();
+        resetState->btnAction = cb->btnAction ? GTK_WIDGET(g_object_ref(cb->btnAction)) : nullptr;
+        resetState->spinner = cb->spinner ? GTK_WIDGET(g_object_ref(cb->spinner)) : nullptr;
+        resetState->lblAction = cb->lblAction ? GTK_WIDGET(g_object_ref(cb->lblAction)) : nullptr;
+        resetState->pkg = cb->pkg;
+
+        cb->onAction(cb->pkg, [resetState]() { resetState->reset(); });
     }
 }
 
@@ -59,7 +101,7 @@ static void onCardDestroy(gpointer data, GClosure*) {
 
 GtkWidget* NekoAppCard::create(const Package &pkg,
                               std::function<void(const Package&)> onClicked,
-                              std::function<void(const Package&)> onAction) {
+                              std::function<void(const Package&, std::function<void()>)> onAction) {
     auto *cb = new CardCallbacks{pkg, onClicked, onAction};
 
     GtkWidget *eventBox = gtk_event_box_new();
@@ -115,9 +157,6 @@ GtkWidget* NekoAppCard::create(const Package &pkg,
 
     // Title
     std::string displayName = pkg.name.empty() ? pkg.id : pkg.name;
-    if (!displayName.empty() && displayName[0] >= 'a' && displayName[0] <= 'z') {
-        displayName[0] = displayName[0] - 'a' + 'A';
-    }
     GtkWidget *lblTitle = gtk_label_new(displayName.c_str());
     gtk_widget_set_halign(lblTitle, GTK_ALIGN_START);
     gtk_label_set_ellipsize(GTK_LABEL(lblTitle), PANGO_ELLIPSIZE_END);

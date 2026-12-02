@@ -308,9 +308,6 @@ static void applyPackageInfo(DetailsWidgets *dw, const Package &pkg) {
 
     // Title
     std::string displayName = pkg.name.empty() ? pkg.id : pkg.name;
-    if (!displayName.empty() && displayName[0] >= 'a' && displayName[0] <= 'z') {
-        displayName[0] = displayName[0] - 'a' + 'A';
-    }
     gtk_label_set_text(GTK_LABEL(dw->lblTitle), displayName.c_str());
 
     // Summary & Version

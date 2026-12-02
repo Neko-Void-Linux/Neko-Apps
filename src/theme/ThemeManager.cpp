@@ -11,6 +11,29 @@ bool ThemeManager::s_isDark = true;
 std::string ThemeManager::s_themeName = "Matecito-Dark";
 ThemePalette ThemeManager::s_palette;
 
+namespace {
+// Forzar solo cuando el valor difiere: GtkSettings puede emitir notify aunque
+// se reasigne el mismo valor, lo que provocaría un bucle con los handlers.
+void forceGtkThemeName(GtkSettings *settings) {
+    if (!settings) return;
+    gchar *current = nullptr;
+    g_object_get(settings, "gtk-theme-name", &current, NULL);
+    if (g_strcmp0(current, ThemeManager::FORCED_GTK_THEME) != 0) {
+        g_object_set(settings, "gtk-theme-name", ThemeManager::FORCED_GTK_THEME, NULL);
+    }
+    g_free(current);
+}
+
+void forceDarkTheme(GtkSettings *settings) {
+    if (!settings) return;
+    gboolean dark = FALSE;
+    g_object_get(settings, "gtk-application-prefer-dark-theme", &dark, NULL);
+    if (!dark) {
+        g_object_set(settings, "gtk-application-prefer-dark-theme", TRUE, NULL);
+    }
+}
+}
+
 void ThemeManager::init() {
     s_isDark = true;
     s_baseTheme = gtk_css_provider_new();
@@ -20,7 +43,10 @@ void ThemeManager::init() {
     // (ej. cuando el usuario cambia de tema en mangowc, xsettingsd o gsettings)
     GtkSettings *settings = gtk_settings_get_default();
     if (settings) {
-        g_object_set(settings, "gtk-application-prefer-dark-theme", TRUE, NULL);
+        forceDarkTheme(settings);
+        // Fijar también el tema GTK base: sin esto, xsettingsd/gsettings/mangowc
+        // cambian gtk-theme-name por debajo y arrastran estilos del sistema.
+        forceGtkThemeName(settings);
 
         static bool s_inThemeNotify = false;
         g_signal_connect_after(settings, "notify::gtk-application-prefer-dark-theme",
@@ -30,7 +56,7 @@ void ThemeManager::init() {
                 g_object_get(s, "gtk-application-prefer-dark-theme", &pref, NULL);
                 if (!pref) {
                     s_inThemeNotify = true;
-                    g_object_set(s, "gtk-application-prefer-dark-theme", TRUE, NULL);
+                    forceDarkTheme(s);
                     s_inThemeNotify = false;
                 }
             }), nullptr);
@@ -39,7 +65,8 @@ void ThemeManager::init() {
         auto onExternalThemeChanged = +[](GtkSettings *s, GParamSpec *, gpointer) {
             if (s_inThemeNotify) return;
             s_inThemeNotify = true;
-            g_object_set(s, "gtk-application-prefer-dark-theme", TRUE, NULL);
+            forceGtkThemeName(s);
+            forceDarkTheme(s);
             s_inThemeNotify = false;
 
             if (s_themeIdleId == 0) {
@@ -140,7 +167,8 @@ void ThemeManager::loadThemeByName(const std::string &themeName, bool dark) {
 
     GtkSettings *settings = gtk_settings_get_default();
     if (settings) {
-        g_object_set(settings, "gtk-application-prefer-dark-theme", TRUE, NULL);
+        forceGtkThemeName(settings);
+        forceDarkTheme(settings);
     }
 
     std::string themeDir = resolveThemeDir(s_themeName);

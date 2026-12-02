@@ -963,7 +963,9 @@ void MainWindow::renderCatalogCards(bool appendOnly) {
         GtkWidget *card = NekoAppCard::create(
             pkg,
             [this](const Package &p) { onAppCardClicked(p); },
-            [this](const Package &p) { onAppCardAction(p); }
+            [this](const Package &p, std::function<void()> resetAction) {
+                onAppCardAction(p, resetAction);
+            }
         );
         gtk_flow_box_insert(GTK_FLOW_BOX(m_flowBoxCards), card, -1);
     }
@@ -1183,16 +1185,14 @@ void MainWindow::proceedUninstall(const Package &pkg) {
     );
 }
 
-void MainWindow::onAppCardAction(const Package &pkg) {
+void MainWindow::onAppCardAction(const Package &pkg, std::function<void()> resetAction) {
     if (Transaction::isBusy()) {
+        if (resetAction) resetAction();
         return;
     }
 
     if (pkg.isInstalled()) {
         std::string displayName = pkg.name.empty() ? pkg.id : pkg.name;
-        if (!displayName.empty() && displayName[0] >= 'a' && displayName[0] <= 'z') {
-            displayName[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(displayName[0])));
-        }
 
         GtkWidget *dlg = gtk_message_dialog_new(
             GTK_WINDOW(m_window),
@@ -1218,8 +1218,9 @@ void MainWindow::onAppCardAction(const Package &pkg) {
         struct ConfirmData {
             MainWindow *win;
             Package p;
+            std::function<void()> resetAction;
         };
-        auto *cd = new ConfirmData{this, pkg};
+        auto *cd = new ConfirmData{this, pkg, resetAction};
 
         g_signal_connect_data(dlg, "response", G_CALLBACK(+[](GtkDialog *d, gint response, gpointer data) {
             auto *c = static_cast<ConfirmData*>(data);
@@ -1227,6 +1228,7 @@ void MainWindow::onAppCardAction(const Package &pkg) {
             if (response == GTK_RESPONSE_ACCEPT) {
                 c->win->proceedUninstall(c->p);
             } else {
+                if (c->resetAction) c->resetAction();
                 DetailsView::resetActionState(c->win->m_pageDetails);
                 ManageView::setInstalledPackages(c->win->m_pageManage, c->win->m_installedList);
             }

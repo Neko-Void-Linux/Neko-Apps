@@ -7,6 +7,7 @@
 #include "BottomProgressBar.h"
 #include <vector>
 #include <unordered_map>
+#include <functional>
 #include <string>
 #include <memory>
 
@@ -38,7 +39,7 @@ private:
     void onSearchChanged(const std::string &query);
     void onCategoryClicked(const std::string &category);
     void onAppCardClicked(const Package &pkg);
-    void onAppCardAction(const Package &pkg);
+    void onAppCardAction(const Package &pkg, std::function<void()> resetAction = {});
     void onBackendsChanged();
 
     // GTK Widgets

@@ -11,6 +11,9 @@ struct ThemePalette {
 
 class ThemeManager {
 public:
+    // Tema GTK base forzado: el sistema no puede cambiarlo en tiempo de ejecución.
+    static constexpr const char *FORCED_GTK_THEME = "Adwaita";
+
     static void init();
     static void applyTheme(bool dark = true);
     static void loadThemeByName(const std::string &themeName, bool dark = true);

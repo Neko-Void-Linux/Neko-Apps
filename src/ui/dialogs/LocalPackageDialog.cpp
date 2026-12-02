@@ -95,6 +95,14 @@ static std::string formatBytes(uint64_t bytes) {
     return std::string(buf);
 }
 
+static void configureWrappedLabel(GtkWidget *label, int maxChars,
+                                  PangoWrapMode mode = PANGO_WRAP_WORD) {
+    gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+    gtk_label_set_line_wrap_mode(GTK_LABEL(label), mode);
+    gtk_label_set_max_width_chars(GTK_LABEL(label), maxChars);
+    gtk_widget_set_hexpand(label, TRUE);
+}
+
 static PackageMeta parsePackageFile(const std::string &path) {
     PackageMeta meta;
     meta.filePath = path;
@@ -253,8 +261,9 @@ void LocalPackageDialog::show(GtkWindow *parent, const std::string &filePath, st
     GtkWidget *titleRow = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
     GtkWidget *lblTitle = gtk_label_new(meta.pkgName.c_str());
     gtk_widget_set_halign(lblTitle, GTK_ALIGN_START);
+    configureWrappedLabel(lblTitle, 42);
     gtk_style_context_add_class(gtk_widget_get_style_context(lblTitle), "neko-hero-title");
-    gtk_box_pack_start(GTK_BOX(titleRow), lblTitle, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(titleRow), lblTitle, TRUE, TRUE, 0);
 
     if (!meta.version.empty()) {
         GtkWidget *lblVer = gtk_label_new(("v" + meta.version).c_str());
@@ -271,9 +280,9 @@ void LocalPackageDialog::show(GtkWindow *parent, const std::string &filePath, st
     std::string summary = meta.summary.empty() ? (meta.isTemplate ? "Plantilla de compilación local para xbps-src" : "Paquete binario para Void Linux") : meta.summary;
     GtkWidget *lblSummary = gtk_label_new(summary.c_str());
     gtk_widget_set_halign(lblSummary, GTK_ALIGN_START);
-    gtk_label_set_line_wrap(GTK_LABEL(lblSummary), TRUE);
+    configureWrappedLabel(lblSummary, 58);
     gtk_style_context_add_class(gtk_widget_get_style_context(lblSummary), "neko-card-summary");
-    gtk_box_pack_start(GTK_BOX(heroText), lblSummary, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(heroText), lblSummary, TRUE, TRUE, 0);
 
     // 2. Status Banner (Installed / Not Installed)
     GtkWidget *statusBox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -291,7 +300,9 @@ void LocalPackageDialog::show(GtkWindow *parent, const std::string &filePath, st
         statusMsg = "Paquete no instalado actualmente en tu sistema.";
     }
     GtkWidget *lblStatus = gtk_label_new(statusMsg.c_str());
-    gtk_box_pack_start(GTK_BOX(statusBox), lblStatus, FALSE, FALSE, 0);
+    gtk_widget_set_halign(lblStatus, GTK_ALIGN_START);
+    configureWrappedLabel(lblStatus, 58);
+    gtk_box_pack_start(GTK_BOX(statusBox), lblStatus, TRUE, TRUE, 0);
     gtk_box_pack_start(GTK_BOX(rootBox), statusBox, FALSE, FALSE, 0);
 
     // 3. Information Grid
@@ -323,9 +334,7 @@ void LocalPackageDialog::show(GtkWindow *parent, const std::string &filePath, st
         gtk_widget_set_valign(lblVal, GTK_ALIGN_START);
         gtk_label_set_xalign(GTK_LABEL(lblVal), 0.0f);
         gtk_label_set_yalign(GTK_LABEL(lblVal), 0.0f);
-        gtk_label_set_line_wrap(GTK_LABEL(lblVal), TRUE);
-        gtk_label_set_line_wrap_mode(GTK_LABEL(lblVal), PANGO_WRAP_WORD_CHAR);
-        gtk_widget_set_hexpand(lblVal, TRUE);
+        configureWrappedLabel(lblVal, 58, PANGO_WRAP_WORD_CHAR);
         gtk_label_set_selectable(GTK_LABEL(lblVal), TRUE);
         gtk_style_context_add_class(gtk_widget_get_style_context(lblVal), "neko-card-title");
         gtk_grid_attach(GTK_GRID(grid), lblVal, 1, curRow, 1, 1);

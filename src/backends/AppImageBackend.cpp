@@ -218,7 +218,6 @@ void AppImageBackend::loadCatalog(std::function<void(PkgSource, const PackageLis
             p.source = PkgSource::AppImage;
             p.id = kv.first;
             p.name = kv.first;
-            if (!p.name.empty()) p.name[0] = std::toupper(static_cast<unsigned char>(p.name[0]));
             p.summary = "Paquete portable instalado mediante Soar (" + kv.first + ")";
             p.state = PkgState::Installed;
             p.version = kv.second;
@@ -317,7 +316,6 @@ void AppImageBackend::getDetails(const std::string &pkgId, std::function<void(co
             }
         } else {
             p.name = pkgId;
-            if (!p.name.empty()) p.name[0] = std::toupper(static_cast<unsigned char>(p.name[0]));
             p.iconPath = pkgId;
             p.summary = "Paquete portable gestionado con Soar (PkgForge)";
             p.description = "Paquete portable / AppImage distribuido a través de los repositorios de PkgForge (Soar) e instalado de forma aislada en el perfil del usuario.";
